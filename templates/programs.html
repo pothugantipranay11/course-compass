@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Programmes – Course Compass{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+
+    <div class="page-header fade-up">
+      <a href="/" class="btn btn-ghost btn-sm">← Back</a>
+      <div>
+        <h1 class="page-title">Select your Master Programme</h1>
+        <p class="page-sub">Choose the programme you are enrolled in or interested in.</p>
+      </div>
+    </div>
+
+    <!-- Available -->
+    {% set available = programs | selectattr("available") | list %}
+    {% set unavailable = programs | rejectattr("available") | list %}
+
+    {% if available %}
+    <div class="section-label fade-up">
+      Available Now &middot; {{ available | length }} programme{{ "s" if available|length != 1 else "" }}
+    </div>
+    <div class="grid-2 fade-up d1" style="margin-bottom:48px;">
+      {% for p in available %}
+      <a href="/preferences/{{ p.id }}" class="prog-card">
+        <div class="prog-card-inner">
+          <div class="prog-icon">{{ p.icon }}</div>
+          <div class="prog-info">
+            <div class="prog-name-row">
+              <span class="prog-name">{{ p.name }}</span>
+              <span class="badge badge-module">{{ p.code }}</span>
+            </div>
+            <p class="prog-desc">{{ p.description }}</p>
+            <div class="prog-meta">
+              <span class="badge badge-ects">🎓 {{ p.ects }} ECTS</span>
+              <span class="badge badge-ects">🏛️ {{ p.faculty }}</span>
+            </div>
+          </div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Coming soon -->
+    {% if unavailable %}
+    <div class="section-label fade-up" style="color:var(--slate-400);">
+      Coming Soon &middot; {{ unavailable | length }} more programmes uploading
+    </div>
+    <div class="grid-4 fade-up d2">
+      {% for p in unavailable %}
+      <div class="prog-card prog-card--disabled">
+        <div class="prog-card-inner">
+          <div style="font-size:22px;">{{ p.icon }}</div>
+          <div>
+            <div class="prog-name" style="color:var(--slate-400);font-size:14px;">{{ p.name }}</div>
+            <div style="font-size:12px;color:var(--slate-200);">{{ p.code }}</div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+  </div>
+</section>
+{% endblock %}

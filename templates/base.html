@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}Course Compass – TU Wien{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Serif:wght@400;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+  <!-- ── Navbar ── -->
+  <nav class="navbar">
+    <div class="nav-inner">
+      <a href="/" class="nav-brand">
+        <div class="nav-logo">🧭</div>
+        <div>
+          <div class="nav-title">Course Compass</div>
+          <div class="nav-sub">TU Wien</div>
+        </div>
+      </a>
+      <div class="nav-links">
+        <a href="/programs" class="nav-link">Programmes</a>
+        <a href="https://www.tuwien.at" target="_blank" class="nav-link hide-mobile">TU Wien ↗</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ── Main content ── -->
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- ── Footer ── -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <span>© 2025 Course Compass · TU Wien</span>
+      <span class="hide-mobile">Built with FastAPI + SQLite</span>
+    </div>
+  </footer>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

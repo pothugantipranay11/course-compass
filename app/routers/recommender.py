@@ -1,0 +1,34 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from app.database import get_db
+from app import models
+from app.schemas import RecommendRequest, RoadmapResponse, ProgramOut
+from app.services.recommender import build_roadmap
+
+router = APIRouter(prefix="/api/recommend", tags=["recommender"])
+
+
+@router.post("/", response_model=RoadmapResponse)
+def recommend(req: RecommendRequest, db: Session = Depends(get_db)):
+    # Validate programme
+    program = db.query(models.Program).filter(models.Program.id == req.program_id).first()
+    if not program:
+        raise HTTPException(status_code=404, detail="Programme not found")
+    if not program.available:
+        raise HTTPException(status_code=400, detail="Programme not yet available")
+
+    # Validate season
+    if req.start_season not in ("W", "S"):
+        raise HTTPException(status_code=422, detail="start_season must be 'W' or 'S'")
+
+    # Build roadmap
+    semesters = build_roadmap(db, program, req.start_season, req.interest_keys)
+    grand_total = sum(s.total_ects for s in semesters)
+
+    return RoadmapResponse(
+        program=ProgramOut.model_validate(program),
+        start_season=req.start_season,
+        interests=req.interest_keys,
+        semesters=semesters,
+        grand_total_ects=grand_total,
+    )

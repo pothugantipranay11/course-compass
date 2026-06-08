@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+{% block title %}Your Roadmap – Course Compass{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container" style="max-width:780px;">
+
+    <div class="page-header fade-up">
+      <button onclick="history.back()" class="btn btn-ghost btn-sm">← Edit Preferences</button>
+      <button onclick="window.location='/'" class="btn btn-ghost btn-sm">↺ Start Over</button>
+    </div>
+
+    <!-- Summary card -->
+    <div id="summaryCard" class="summary-card fade-up d1"></div>
+
+    <!-- Legend -->
+    <div class="legend fade-up d2">
+      {% for label, color in [("Sem 1 – Introductory","#004B8D"),("Sem 2 – Core","#0068C8"),("Sem 3 – Extension","#0080E0"),("Sem 4 – Thesis","#1A2332")] %}
+      <div class="legend-item">
+        <div class="legend-dot" style="background:{{color}};"></div>
+        <span>{{label}}</span>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Semester cards rendered by JS -->
+    <div id="roadmapContainer" style="display:flex;flex-direction:column;gap:16px;"></div>
+
+    <!-- ECTS overview -->
+    <div id="ectsCard" class="card-flat fade-up" style="padding:24px;margin-top:28px;"></div>
+
+    <!-- Note -->
+    <div class="info-note fade-up" style="margin-top:20px;">
+      <strong>★ Special modules</strong> are advanced interdisciplinary courses.
+      <strong>Alternatives</strong> listed in each semester match your interests —
+      swap any recommended module with one that suits you better.
+    </div>
+
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const SEM_COLORS = ["#004B8D","#0068C8","#0080E0","#1A2332"];
+  const TYPE_BADGE = {
+    studio:  ["badge-studio",  "Studio"],
+    thesis:  ["badge-thesis",  "Thesis"],
+    seminar: ["badge-seminar", "Seminar"],
+    module:  ["badge-module",  "Module"],
+  };
+  const SEASON_LABEL = { W: "Winter Semester", S: "Summer Semester" };
+  const SEASON_BADGE = { W: "badge-winter", S: "badge-summer" };
+
+  // ── Parse query params ──────────────────────────────────────────────────────
+  const params  = new URLSearchParams(window.location.search);
+  const progId  = parseInt(params.get("program_id"));
+  const season  = params.get("start_season") || "W";
+  const interests = (params.get("interests") || "").split(",").filter(Boolean);
+
+  if (!progId || interests.length === 0) {
+    window.location.href = "/programs";
+  }
+
+  // ── Fetch roadmap from API ──────────────────────────────────────────────────
+  async function loadRoadmap() {
+    const res = await fetch("/api/recommend/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        program_id: progId,
+        start_season: season,
+        interest_keys: interests,
+      }),
+    });
+
+    if (!res.ok) {
+      document.getElementById("roadmapContainer").innerHTML =
+        `<div class="error-msg">Failed to load roadmap. Please try again.</div>`;
+      return;
+    }
+
+    const data = await res.json();
+    renderSummary(data);
+    renderRoadmap(data.semesters);
+    renderEcts(data.semesters, data.program.ects);
+  }
+
+  // ── Summary card ─────────────────────────────────────────────────────────────
+  function renderSummary(data) {
+    const interestLabels = interests.join(", ");
+    document.getElementById("summaryCard").innerHTML = `
+      <div class="summary-left">
+        <div style="font-size:36px;">${data.program.icon}</div>
+        <div>
+          <h2 class="summary-name">${data.program.name}</h2>
+          <p style="opacity:.75;font-size:14px;margin-top:2px;">${data.program.code} · ${data.program.ects} ECTS</p>
+        </div>
+      </div>
+      <div class="summary-right">
+        <span class="season-pill">${season === "W" ? "❄️ Winter Start" : "☀️ Summer Start"}</span>
+      </div>
+      <div class="summary-interests">
+        <p style="font-size:12px;opacity:.6;text-transform:uppercase;letter-spacing:.6px;font-weight:600;margin-bottom:8px;">Your interests</p>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          ${interests.map(k => `<span class="interest-pill">${k}</span>`).join("")}
+        </div>
+      </div>
+    `;
+  }
+
+  // ── Semester cards ───────────────────────────────────────────────────────────
+  function renderRoadmap(semesters) {
+    const container = document.getElementById("roadmapContainer");
+    container.innerHTML = semesters.map((sem, i) => renderSemCard(sem, i)).join("");
+    // Open all by default
+    semesters.forEach((_, i) => toggleSem(i, true));
+  }
+
+  function renderSemCard(sem, idx) {
+    const color = SEM_COLORS[idx];
+    const totalEcts = sem.total_ects;
+    const pct = Math.min(100, (totalEcts / 30) * 100);
+
+    return `
+      <div class="sem-card" id="semCard_${idx}">
+        <div class="sem-header" onclick="toggleSem(${idx})">
+          <div class="sem-num" style="background:${color};">${idx + 1}</div>
+          <div style="flex:1;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+              <span class="sem-label">${sem.label}</span>
+              <span class="badge ${SEASON_BADGE[sem.season]}">${SEASON_LABEL[sem.season]}</span>
+              ${sem.sem_num === 4 ? '<span class="badge badge-thesis">🎓 Final</span>' : ''}
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <span style="font-size:13px;color:var(--slate-400);">
+                ${sem.courses.length} course${sem.courses.length !== 1 ? "s" : ""} · ${totalEcts} ECTS
+              </span>
+              <div class="ects-bar" style="max-width:120px;flex:1;">
+                <div class="ects-fill" style="width:${pct}%;background:${color};"></div>
+              </div>
+            </div>
+          </div>
+          <div class="chevron" id="chevron_${idx}">⌄</div>
+        </div>
+        <div class="sem-body" id="semBody_${idx}" style="display:none;padding:0 24px 24px;">
+          <div>
+            ${sem.courses.map(c => renderCourseRow(c)).join("")}
+          </div>
+          ${sem.alternatives && sem.alternatives.length > 0 ? `
+            <div style="margin-top:16px;">
+              <p class="alt-label">Also available this semester</p>
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                ${sem.alternatives.map(a => renderAltRow(a)).join("")}
+              </div>
+            </div>` : ""}
+        </div>
+      </div>`;
+  }
+
+  function renderCourseRow(course) {
+    const [badgeClass, badgeLabel] = TYPE_BADGE[course.course_type] || ["badge-module", "Module"];
+    const icon = {studio:"📐", thesis:"📜", seminar:"🎓"}[course.course_type] || (course.is_special ? "✦" : "📚");
+    const iconBg = {studio:"#EEF2FF", thesis:"#F0FDF4", seminar:"#FFF7ED"}[course.course_type] || (course.is_special ? "#FDF4FF" : "#EDF5FF");
+    return `
+      <div class="course-row">
+        <div class="course-icon" style="background:${iconBg};">${icon}</div>
+        <div style="flex:1;min-width:0;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+            <span style="font-weight:600;font-size:15px;">${course.name}</span>
+            <span class="badge ${badgeClass}">${badgeLabel}</span>
+            ${course.is_special ? '<span class="badge badge-special">★ Special</span>' : ''}
+            <span class="badge badge-ects">${course.ects} ECTS</span>
+          </div>
+          <p style="font-size:13px;color:var(--slate-400);line-height:1.5;">${course.description}</p>
+        </div>
+      </div>`;
+  }
+
+  function renderAltRow(alt) {
+    return `
+      <div class="alt-row">
+        <span style="font-size:16px;">📖</span>
+        <span style="flex:1;font-weight:500;color:var(--slate-700);">${alt.name}</span>
+        ${alt.is_special ? '<span class="badge badge-special" style="font-size:10px;">★</span>' : ''}
+        <span class="badge badge-ects">${alt.ects} ECTS</span>
+      </div>`;
+  }
+
+  // ── ECTS overview ─────────────────────────────────────────────────────────────
+  function renderEcts(semesters, totalProgramEcts) {
+    const grand = semesters.reduce((s,r) => s + r.total_ects, 0);
+    const rows = semesters.map((s, i) => {
+      const pct = Math.min(100, (s.total_ects / 30) * 100);
+      return `
+        <div style="display:flex;align-items:center;gap:12px;">
+          <span style="font-size:13px;font-weight:600;color:var(--slate-600);width:60px;">Sem ${i+1}</span>
+          <div style="flex:1;"><div class="ects-bar"><div class="ects-fill" style="width:${pct}%;background:${SEM_COLORS[i]};"></div></div></div>
+          <span style="font-size:13px;font-weight:700;color:${SEM_COLORS[i]};width:50px;text-align:right;">${s.total_ects} ECTS</span>
+        </div>`;
+    }).join("");
+
+    document.getElementById("ectsCard").innerHTML = `
+      <p style="font-weight:700;font-size:15px;margin-bottom:14px;">📊 ECTS Overview</p>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        ${rows}
+        <div style="border-top:1px solid var(--slate-100);padding-top:10px;display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-weight:700;font-size:14px;">Total</span>
+          <span style="font-weight:700;font-size:16px;color:var(--blue-700);">${grand} / ${totalProgramEcts} ECTS</span>
+        </div>
+      </div>`;
+  }
+
+  // ── Toggle expand/collapse ────────────────────────────────────────────────────
+  function toggleSem(idx, forceOpen) {
+    const body    = document.getElementById(`semBody_${idx}`);
+    const chevron = document.getElementById(`chevron_${idx}`);
+    const open    = forceOpen !== undefined ? forceOpen : body.style.display === "none";
+    body.style.display    = open ? "block" : "none";
+    chevron.style.transform = open ? "rotate(180deg)" : "none";
+    chevron.style.transition = "transform .2s";
+  }
+
+  // ── Init ──────────────────────────────────────────────────────────────────────
+  loadRoadmap();
+</script>
+{% endblock %}

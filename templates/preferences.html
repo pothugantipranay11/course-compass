@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Preferences – Course Compass{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container" style="max-width:720px;">
+
+    <div class="page-header fade-up">
+      <a href="/programs" class="btn btn-ghost btn-sm">← Back</a>
+      <h1 class="page-title">Set Your Preferences</h1>
+    </div>
+
+    <!-- Programme badge -->
+    <div class="prog-badge-card fade-up d1">
+      <span style="font-size:28px;">{{ program.icon }}</span>
+      <div>
+        <div style="font-weight:700;font-size:16px;">{{ program.name }}</div>
+        <div style="font-size:13px;color:var(--slate-400);">{{ program.code }} &middot; {{ program.ects }} ECTS &middot; {{ program.faculty }}</div>
+      </div>
+    </div>
+
+    <form id="prefForm">
+      <input type="hidden" name="program_id" value="{{ program.id }}"/>
+
+      <!-- Start semester -->
+      <div class="pref-section fade-up d2">
+        <h3 class="pref-title">When do you start? 📅</h3>
+        <p class="pref-sub">Your roadmap adapts Winter/Summer courses per semester automatically.</p>
+        <div class="season-toggle">
+          <button type="button" class="season-btn active-winter" id="btnW" onclick="setSeason('W')">
+            ❄️ Winter Semester
+          </button>
+          <button type="button" class="season-btn" id="btnS" onclick="setSeason('S')">
+            ☀️ Summer Semester
+          </button>
+        </div>
+        <input type="hidden" id="startSeason" name="start_season" value="W"/>
+
+        <!-- Semester preview -->
+        <div class="sem-preview" id="semPreview"></div>
+      </div>
+
+      <!-- Interests -->
+      <div class="pref-section fade-up d3">
+        <h3 class="pref-title">What interests you? 🎯</h3>
+        <p class="pref-sub">Select all that apply — we'll match the best modules for your profile.</p>
+        <div class="interest-grid" id="interestGrid">
+          {% for it in interests %}
+          <button type="button"
+            class="interest-tag"
+            data-key="{{ it.key }}"
+            onclick="toggleInterest(this)">
+            <span style="font-size:20px;">{{ it.emoji }}</span>
+            <div>
+              <div style="font-weight:600;font-size:14px;">{{ it.label }}</div>
+              <div style="font-size:12px;color:var(--slate-400);">{{ it.description }}</div>
+            </div>
+          </button>
+          {% endfor %}
+        </div>
+        <p id="interestError" class="error-msg" style="display:none;">
+          ⚠️ Please select at least one interest.
+        </p>
+      </div>
+
+      <button type="button" class="btn btn-primary btn-lg fade-up d4" onclick="submitPrefs()">
+        Build My Roadmap 🗺️
+      </button>
+    </form>
+
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const SEASONS = { W: "Winter", S: "Summer" };
+
+  function getSemSeason(semNum, start) {
+    const odd = semNum % 2 === 1;
+    return start === "W" ? (odd ? "W" : "S") : (odd ? "S" : "W");
+  }
+
+  function setSeason(s) {
+    document.getElementById("startSeason").value = s;
+    document.getElementById("btnW").className = "season-btn" + (s === "W" ? " active-winter" : "");
+    document.getElementById("btnS").className = "season-btn" + (s === "S" ? " active-summer" : "");
+    renderPreview(s);
+  }
+
+  function renderPreview(start) {
+    const el = document.getElementById("semPreview");
+    el.innerHTML = [1,2,3,4].map(n => {
+      const season = getSemSeason(n, start);
+      const isW = season === "W";
+      return `<div class="sem-pill ${isW ? "sem-pill--w" : "sem-pill--s"}">
+        <span style="font-weight:700;font-size:12px;">Sem ${n}</span>
+        <span style="font-size:11px;font-weight:600;">${SEASONS[season]}</span>
+      </div>`;
+    }).join("");
+  }
+
+  function toggleInterest(btn) {
+    btn.classList.toggle("selected");
+    document.getElementById("interestError").style.display = "none";
+  }
+
+  function submitPrefs() {
+    const season = document.getElementById("startSeason").value;
+    const programId = document.querySelector("[name=program_id]").value;
+    const selected = [...document.querySelectorAll(".interest-tag.selected")]
+                       .map(b => b.dataset.key);
+
+    if (selected.length === 0) {
+      document.getElementById("interestError").style.display = "block";
+      return;
+    }
+
+    const params = new URLSearchParams({
+      program_id: programId,
+      start_season: season,
+      interests: selected.join(","),
+    });
+    window.location.href = `/roadmap?${params}`;
+  }
+
+  // Init
+  renderPreview("W");
+</script>
+{% endblock %}

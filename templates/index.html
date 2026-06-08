@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Course Compass – TU Wien Master Navigator{% endblock %}
+
+{% block content %}
+
+<!-- ── Hero ── -->
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-pill fade-up">🎓 TU Wien · Master Programme Navigator</div>
+    <h1 class="hero-title fade-up d1">Course Compass</h1>
+    <p class="hero-desc fade-up d2">
+      Find the right master programme and build your personalised
+      4-semester roadmap — based on your interests and start semester.
+    </p>
+    <a href="/programs" class="btn btn-white btn-lg fade-up d3">
+      Get Started &rarr;
+    </a>
+  </div>
+</section>
+
+<!-- ── Features ── -->
+<section class="section">
+  <div class="container">
+    <div class="grid-3">
+      <div class="card text-center fade-up d1">
+        <div class="card-icon">🎯</div>
+        <h3 class="card-title">Interest-Based</h3>
+        <p class="card-desc">Tell us what excites you and we match modules to your passions.</p>
+      </div>
+      <div class="card text-center fade-up d2">
+        <div class="card-icon">📅</div>
+        <h3 class="card-title">Flexible Start</h3>
+        <p class="card-desc">Start in Winter or Summer — your roadmap adapts automatically.</p>
+      </div>
+      <div class="card text-center fade-up d3">
+        <div class="card-icon">🗺️</div>
+        <h3 class="card-title">4-Sem Roadmap</h3>
+        <p class="card-desc">Intro → Core → Extension → Thesis. A clear path, every semester.</p>
+      </div>
+    </div>
+
+    <!-- Stats banner -->
+    <div class="stats-banner fade-up d2">
+      <div class="stat"><span class="stat-n">37</span><span class="stat-l">Master Programmes</span></div>
+      <div class="stat-divider"></div>
+      <div class="stat"><span class="stat-n">4</span><span class="stat-l">Structured Semesters</span></div>
+      <div class="stat-divider"></div>
+      <div class="stat"><span class="stat-n">120</span><span class="stat-l">ECTS per Programme</span></div>
+    </div>
+
+    <!-- How it works -->
+    <div class="how-section">
+      <h2 class="section-title text-center fade-up">How it works</h2>
+      <div class="steps-row">
+        {% for step in [
+          ("1", "Choose your programme", "Pick one of TU Wien's 37 master programmes.", "🏛️"),
+          ("2", "Set your preferences", "Select your interests and when you start.", "🎯"),
+          ("3", "Get your roadmap", "Receive a personalised 4-semester plan.", "🗺️"),
+        ] %}
+        <div class="how-step fade-up">
+          <div class="how-num">{{ step[0] }}</div>
+          <div class="how-icon">{{ step[3] }}</div>
+          <h4 class="how-title">{{ step[1] }}</h4>
+          <p class="how-desc">{{ step[2] }}</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="text-center fade-up" style="margin-top:48px;">
+      <a href="/programs" class="btn btn-primary btn-lg">Browse Programmes →</a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
