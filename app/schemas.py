@@ -2,7 +2,6 @@ from pydantic import BaseModel
 from typing import Optional
 
 
-# ── Interest ─────────────────────────────────────────────────────────────────
 class InterestBase(BaseModel):
     key: str
     label: str
@@ -17,7 +16,6 @@ class InterestOut(InterestBase):
         from_attributes = True
 
 
-# ── Module ───────────────────────────────────────────────────────────────────
 class ModuleOut(BaseModel):
     id: int
     slug: str
@@ -33,7 +31,6 @@ class ModuleOut(BaseModel):
         from_attributes = True
 
 
-# ── Programme ────────────────────────────────────────────────────────────────
 class ProgramOut(BaseModel):
     id: int
     code: str
@@ -59,11 +56,12 @@ class ProgramDetail(ProgramOut):
     seminar_description: str
 
 
-# ── Recommender request / response ───────────────────────────────────────────
 class RecommendRequest(BaseModel):
     program_id: int
-    start_season: str          # 'W' or 'S'
-    interest_keys: list[str]   # e.g. ["design", "technology"]
+    start_season: str
+    interest_keys: list[str]
+    bachelor_background: str = ""
+    mode: str = "deepen"
 
 
 class RecommendedCourse(BaseModel):
@@ -71,16 +69,17 @@ class RecommendedCourse(BaseModel):
     slug: str
     name: str
     ects: int
-    course_type: str           # 'studio' | 'module' | 'thesis' | 'seminar'
+    course_type: str
     description: str
     is_special: bool = False
     score: int = 0
+    explanation: str = ""
 
 
 class SemesterRecommendation(BaseModel):
-    sem_num: int               # 1–4
-    season: str                # 'W' or 'S'
-    label: str                 # 'Introductory' | 'Core' | 'Extension' | 'Thesis'
+    sem_num: int
+    season: str
+    label: str
     courses: list[RecommendedCourse]
     alternatives: list[RecommendedCourse] = []
     total_ects: int
