@@ -10,22 +10,23 @@
       <h1 class="page-title">Set Your Preferences</h1>
     </div>
 
-    <!-- Programme badge -->
     <div class="prog-badge-card fade-up d1">
       <span style="font-size:28px;">{{ program.icon }}</span>
       <div>
         <div style="font-weight:700;font-size:16px;">{{ program.name }}</div>
-        <div style="font-size:13px;color:var(--slate-400);">{{ program.code }} &middot; {{ program.ects }} ECTS &middot; {{ program.faculty }}</div>
+        <div style="font-size:13px;color:var(--slate-400);">
+          {{ program.code }} &middot; {{ program.ects }} ECTS &middot; {{ program.faculty }}
+        </div>
       </div>
     </div>
 
     <form id="prefForm">
       <input type="hidden" name="program_id" value="{{ program.id }}"/>
 
-      <!-- Start semester -->
       <div class="pref-section fade-up d2">
         <h3 class="pref-title">When do you start? 📅</h3>
         <p class="pref-sub">Your roadmap adapts Winter/Summer courses per semester automatically.</p>
+
         <div class="season-toggle">
           <button type="button" class="season-btn active-winter" id="btnW" onclick="setSeason('W')">
             ❄️ Winter Semester
@@ -34,16 +35,15 @@
             ☀️ Summer Semester
           </button>
         </div>
-        <input type="hidden" id="startSeason" name="start_season" value="W"/>
 
-        <!-- Semester preview -->
+        <input type="hidden" id="startSeason" name="start_season" value="W"/>
         <div class="sem-preview" id="semPreview"></div>
       </div>
 
-      <!-- Interests -->
       <div class="pref-section fade-up d3">
         <h3 class="pref-title">What interests you? 🎯</h3>
         <p class="pref-sub">Select all that apply — we'll match the best modules for your profile.</p>
+
         <div class="interest-grid" id="interestGrid">
           {% for it in interests %}
           <button type="button"
@@ -58,8 +58,49 @@
           </button>
           {% endfor %}
         </div>
+
         <p id="interestError" class="error-msg" style="display:none;">
           ⚠️ Please select at least one interest.
+        </p>
+      </div>
+
+      <div class="pref-section fade-up d4">
+        <h3 class="pref-title">Your bachelor background 🎓</h3>
+        <p class="pref-sub">
+          Optional: add topics you already studied. This helps the recommender personalise the roadmap.
+        </p>
+
+        <input
+          type="text"
+          id="bachelorBackground"
+          placeholder="e.g. machine learning, statistics, databases, programming"
+          style="width:100%;padding:12px 14px;border:1px solid var(--slate-200);border-radius:12px;font-size:14px;"
+        />
+
+        <p style="font-size:12px;color:var(--slate-400);margin-top:8px;">
+          Separate topics with commas. Example: AI, Python, economics, UX design.
+        </p>
+      </div>
+
+      <div class="pref-section fade-up d4">
+        <h3 class="pref-title">Recommendation mode 🧭</h3>
+        <p class="pref-sub">
+          Choose whether the system should deepen your current profile or help you explore broader areas.
+        </p>
+
+        <div class="season-toggle">
+          <button type="button" class="season-btn active-winter" id="btnDeepen" onclick="setMode('deepen')">
+            🔎 Deepen
+          </button>
+          <button type="button" class="season-btn" id="btnExplore" onclick="setMode('explore')">
+            🌍 Explore
+          </button>
+        </div>
+
+        <input type="hidden" id="recommendMode" value="deepen"/>
+
+        <p style="font-size:12px;color:var(--slate-400);margin-top:8px;">
+          Deepen recommends modules close to your interests. Explore recommends broader modules to diversify your roadmap.
         </p>
       </div>
 
@@ -88,6 +129,12 @@
     renderPreview(s);
   }
 
+  function setMode(m) {
+    document.getElementById("recommendMode").value = m;
+    document.getElementById("btnDeepen").className = "season-btn" + (m === "deepen" ? " active-winter" : "");
+    document.getElementById("btnExplore").className = "season-btn" + (m === "explore" ? " active-summer" : "");
+  }
+
   function renderPreview(start) {
     const el = document.getElementById("semPreview");
     el.innerHTML = [1,2,3,4].map(n => {
@@ -111,6 +158,9 @@
     const selected = [...document.querySelectorAll(".interest-tag.selected")]
                        .map(b => b.dataset.key);
 
+    const bachelorBackground = document.getElementById("bachelorBackground").value.trim();
+    const mode = document.getElementById("recommendMode").value;
+
     if (selected.length === 0) {
       document.getElementById("interestError").style.display = "block";
       return;
@@ -120,11 +170,13 @@
       program_id: programId,
       start_season: season,
       interests: selected.join(","),
+      bachelor_background: bachelorBackground,
+      mode: mode,
     });
+
     window.location.href = `/roadmap?${params}`;
   }
 
-  // Init
   renderPreview("W");
 </script>
 {% endblock %}
