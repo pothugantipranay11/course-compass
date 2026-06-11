@@ -125,12 +125,7 @@ def build_roadmap(
 
         scored_with_score = [(m, score_module(m, interest_keys)) for m in scored]
 
-        # Sem 3 gets 2 module picks; sem 1 & 2 get 1
-        num_picks = 2 if sem_num == 3 else 1
-        top  = [to_recommended(m, s) for m, s in scored_with_score[:num_picks]]
-        alts = [to_recommended(m, s) for m, s in scored_with_score[num_picks:num_picks + 4]]
-
-        # Design Studio (if applicable)
+        # Design Studio (if applicable) — allocate its ECTS first
         studio_ects = studio_ects_list[sem_num - 1]
         courses: list[RecommendedCourse] = []
         if studio_ects > 0:
@@ -144,6 +139,25 @@ def build_roadmap(
                     f"available in {season_label(season)} semester."
                 ),
             ))
+
+        # Fill the semester up to 30 ECTS with the best-matching modules
+        SEM_TARGET_ECTS = 30
+        remaining = SEM_TARGET_ECTS - studio_ects
+        picked: list[tuple] = []
+        for m, s in scored_with_score:
+            if remaining <= 0:
+                break
+            picked.append((m, s))
+            remaining -= m.ects
+
+        top = [to_recommended(m, s) for m, s in picked]
+        picked_ids = {m.id for m, s in picked}
+        alts = [
+            to_recommended(m, s)
+            for m, s in scored_with_score
+            if m.id not in picked_ids
+        ][:4]
+
         courses.extend(top)
 
         semesters.append(SemesterRecommendation(
