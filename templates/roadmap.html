@@ -10,10 +10,8 @@
       <button onclick="window.location='/'" class="btn btn-ghost btn-sm">↺ Start Over</button>
     </div>
 
-    <!-- Summary card -->
     <div id="summaryCard" class="summary-card fade-up d1"></div>
 
-    <!-- Legend -->
     <div class="legend fade-up d2">
       {% for label, color in [("Sem 1 – Introductory","#004B8D"),("Sem 2 – Core","#0068C8"),("Sem 3 – Extension","#0080E0"),("Sem 4 – Thesis","#1A2332")] %}
       <div class="legend-item">
@@ -23,17 +21,18 @@
       {% endfor %}
     </div>
 
-    <!-- Semester cards rendered by JS -->
     <div id="roadmapContainer" style="display:flex;flex-direction:column;gap:16px;"></div>
 
-    <!-- ECTS overview -->
     <div id="ectsCard" class="card-flat fade-up" style="padding:24px;margin-top:28px;"></div>
 
-    <!-- Note -->
     <div class="info-note fade-up" style="margin-top:20px;">
       <strong>★ Special modules</strong> are advanced interdisciplinary courses.
       <strong>Alternatives</strong> listed in each semester match your interests —
       swap any recommended module with one that suits you better.
+      <br><br>
+      <strong>Transparency note:</strong> Recommendations are based only on your selected programme,
+      semester start, interests, optional bachelor background, and chosen recommendation mode.
+      Sensitive personal information such as gender, nationality, age, or identity is not used.
     </div>
 
   </div>
@@ -52,17 +51,17 @@
   const SEASON_LABEL = { W: "Winter Semester", S: "Summer Semester" };
   const SEASON_BADGE = { W: "badge-winter", S: "badge-summer" };
 
-  // ── Parse query params ──────────────────────────────────────────────────────
   const params  = new URLSearchParams(window.location.search);
   const progId  = parseInt(params.get("program_id"));
   const season  = params.get("start_season") || "W";
   const interests = (params.get("interests") || "").split(",").filter(Boolean);
+  const bachelorBackground = params.get("bachelor_background") || "";
+  const mode = params.get("mode") || "deepen";
 
   if (!progId || interests.length === 0) {
     window.location.href = "/programs";
   }
 
-  // ── Fetch roadmap from API ──────────────────────────────────────────────────
   async function loadRoadmap() {
     const res = await fetch("/api/recommend/", {
       method: "POST",
@@ -71,6 +70,8 @@
         program_id: progId,
         start_season: season,
         interest_keys: interests,
+        bachelor_background: bachelorBackground,
+        mode: mode,
       }),
     });
 
@@ -86,9 +87,19 @@
     renderEcts(data.semesters, data.program.ects);
   }
 
-  // ── Summary card ─────────────────────────────────────────────────────────────
   function renderSummary(data) {
-    const interestLabels = interests.join(", ");
+    const bachelorHtml = bachelorBackground
+      ? `<div style="margin-top:12px;">
+           <p style="font-size:12px;opacity:.6;text-transform:uppercase;letter-spacing:.6px;font-weight:600;margin-bottom:8px;">Bachelor background</p>
+           <span class="interest-pill">${bachelorBackground}</span>
+         </div>`
+      : "";
+
+    const modeLabel = mode === "explore" ? "🌍 Explore mode" : "🔎 Deepen mode";
+    const modeDescription = mode === "explore"
+      ? "The system is broadening your roadmap with modules from less obvious but relevant areas."
+      : "The system is prioritising modules close to your selected interests and background.";
+
     document.getElementById("summaryCard").innerHTML = `
       <div class="summary-left">
         <div style="font-size:36px;">${data.program.icon}</div>
@@ -105,15 +116,19 @@
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
           ${interests.map(k => `<span class="interest-pill">${k}</span>`).join("")}
         </div>
+        ${bachelorHtml}
+        <div style="margin-top:12px;">
+          <p style="font-size:12px;opacity:.6;text-transform:uppercase;letter-spacing:.6px;font-weight:600;margin-bottom:8px;">Recommendation mode</p>
+          <span class="interest-pill">${modeLabel}</span>
+          <p style="font-size:12px;opacity:.7;margin-top:6px;">${modeDescription}</p>
+        </div>
       </div>
     `;
   }
 
-  // ── Semester cards ───────────────────────────────────────────────────────────
   function renderRoadmap(semesters) {
     const container = document.getElementById("roadmapContainer");
     container.innerHTML = semesters.map((sem, i) => renderSemCard(sem, i)).join("");
-    // Open all by default
     semesters.forEach((_, i) => toggleSem(i, true));
   }
 
@@ -162,6 +177,7 @@
     const [badgeClass, badgeLabel] = TYPE_BADGE[course.course_type] || ["badge-module", "Module"];
     const icon = {studio:"📐", thesis:"📜", seminar:"🎓"}[course.course_type] || (course.is_special ? "✦" : "📚");
     const iconBg = {studio:"#EEF2FF", thesis:"#F0FDF4", seminar:"#FFF7ED"}[course.course_type] || (course.is_special ? "#FDF4FF" : "#EDF5FF");
+
     return `
       <div class="course-row">
         <div class="course-icon" style="background:${iconBg};">${icon}</div>
@@ -172,7 +188,15 @@
             ${course.is_special ? '<span class="badge badge-special">★ Special</span>' : ''}
             <span class="badge badge-ects">${course.ects} ECTS</span>
           </div>
+
           <p style="font-size:13px;color:var(--slate-400);line-height:1.5;">${course.description}</p>
+
+          ${course.explanation ? `
+            <div style="margin-top:8px;padding:10px 12px;background:#F8FAFC;border-left:3px solid var(--blue-700);border-radius:8px;font-size:12px;color:var(--slate-600);line-height:1.5;">
+              <strong>Why recommended?</strong><br>
+              ${course.explanation}
+            </div>
+          ` : ""}
         </div>
       </div>`;
   }
@@ -181,13 +205,19 @@
     return `
       <div class="alt-row">
         <span style="font-size:16px;">📖</span>
-        <span style="flex:1;font-weight:500;color:var(--slate-700);">${alt.name}</span>
+        <div style="flex:1;">
+          <span style="font-weight:500;color:var(--slate-700);">${alt.name}</span>
+          ${alt.explanation ? `
+            <div style="font-size:11px;color:var(--slate-400);margin-top:3px;line-height:1.4;">
+              ${alt.explanation}
+            </div>
+          ` : ""}
+        </div>
         ${alt.is_special ? '<span class="badge badge-special" style="font-size:10px;">★</span>' : ''}
         <span class="badge badge-ects">${alt.ects} ECTS</span>
       </div>`;
   }
 
-  // ── ECTS overview ─────────────────────────────────────────────────────────────
   function renderEcts(semesters, totalProgramEcts) {
     const grand = semesters.reduce((s,r) => s + r.total_ects, 0);
     const rows = semesters.map((s, i) => {
@@ -211,7 +241,6 @@
       </div>`;
   }
 
-  // ── Toggle expand/collapse ────────────────────────────────────────────────────
   function toggleSem(idx, forceOpen) {
     const body    = document.getElementById(`semBody_${idx}`);
     const chevron = document.getElementById(`chevron_${idx}`);
@@ -221,7 +250,6 @@
     chevron.style.transition = "transform .2s";
   }
 
-  // ── Init ──────────────────────────────────────────────────────────────────────
   loadRoadmap();
 </script>
 {% endblock %}

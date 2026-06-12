@@ -1,24 +1,43 @@
 # 🧭 Course Compass – TU Wien
 
-> Personalised master programme recommender with a 4-semester roadmap.  
+> Personalised master programme recommender with a 4-semester roadmap.
 > Built with **FastAPI** · **SQLite** · **Jinja2** · **Docker**
 
 ---
 
 ## Features
 
-- 🎯 Interest-based module recommendations
-- ❄️☀️ Winter & Summer start support — roadmap adapts automatically
-- 🗺️ 4-semester roadmap: **Intro → Core → Extension → Thesis**
-- 📊 ECTS overview per semester
-- 🚀 REST API (`/api/`) + server-rendered HTML pages
-- 🐳 Docker-ready with GitLab CI/CD pipeline
+* 🎯 Interest-based module recommendations
+* 🎓 Optional bachelor background input for more personalised recommendations
+* 🔎 Deepen mode: prioritises modules closely aligned with student interests
+* 🌍 Explore mode: suggests modules from broader but relevant areas
+* 💡 Explainable recommendations with "Why recommended?" descriptions
+* ❄️☀️ Winter & Summer start support — roadmap adapts automatically
+* 🗺️ 4-semester roadmap: **Intro → Core → Extension → Thesis**
+* 📊 ECTS overview per semester
+* 📚 Alternative module suggestions for each semester
+* 🚀 REST API (`/api/`) + server-rendered HTML pages
+* 🐳 Docker-ready with GitLab CI/CD pipeline
+
+---
+
+## Recommendation Logic
+
+Course Compass generates personalised study roadmaps based on:
+
+* Selected master programme
+* Student interests
+* Optional bachelor background topics
+* Semester start (Winter or Summer)
+* Recommendation mode (Deepen or Explore)
+
+The system also provides explanations for recommended modules to improve transparency and help students understand why a module appears in their roadmap.
 
 ---
 
 ## Project Structure
 
-```
+```text
 course-compass/
 ├── app/
 │   ├── main.py              ← FastAPI app + page routes
@@ -62,7 +81,14 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
-Open [http://localhost:8000](http://localhost:8000)
+Open http://localhost:8000
+
+Create a roadmap by:
+
+1. Selecting a programme
+2. Choosing your interests
+3. Optionally entering your bachelor background
+4. Choosing either Deepen or Explore recommendation mode
 
 ### 2. Docker
 
@@ -74,13 +100,13 @@ docker-compose up --build
 
 ## API Endpoints
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET    | `/api/programs/` | List all programmes |
-| GET    | `/api/programs/{id}` | Get programme details |
-| GET    | `/api/programs/interests` | List all interest categories |
-| POST   | `/api/recommend/` | Get personalised roadmap |
-| GET    | `/docs` | Interactive API docs (Swagger) |
+| Method | Endpoint                  | Description                    |
+| ------ | ------------------------- | ------------------------------ |
+| GET    | `/api/programs/`          | List all programmes            |
+| GET    | `/api/programs/{id}`      | Get programme details          |
+| GET    | `/api/programs/interests` | List all interest categories   |
+| POST   | `/api/recommend/`         | Get personalised roadmap       |
+| GET    | `/docs`                   | Interactive API docs (Swagger) |
 
 ### Example: POST /api/recommend/
 
@@ -88,7 +114,13 @@ docker-compose up --build
 {
   "program_id": 1,
   "start_season": "W",
-  "interest_keys": ["design", "technology", "sustainability"]
+  "interest_keys": [
+    "design",
+    "technology",
+    "sustainability"
+  ],
+  "bachelor_background": "machine learning, databases, statistics",
+  "mode": "deepen"
 }
 ```
 
@@ -97,10 +129,10 @@ docker-compose up --build
 ## Adding a New Programme
 
 1. Open `app/data/seed.py`
-2. Copy the Architecture programme block
-3. Fill in the new programme's data and modules
+2. Copy an existing programme block
+3. Add the new programme information and modules
 4. Delete `course_compass.db` (or use a migration)
-5. Restart — the DB will be re-seeded automatically
+5. Restart the application to reseed the database
 
 ---
 
@@ -115,20 +147,21 @@ pytest tests/ -v
 ## GitLab CI/CD
 
 The `.gitlab-ci.yml` runs:
-1. **test** — pytest on every MR and push to `main`
-2. **build** — builds & pushes Docker image to GitLab Container Registry
-3. **deploy** — manual deploy via SSH (configure `SSH_PRIVATE_KEY`, `DEPLOY_HOST`, `DEPLOY_USER` in GitLab CI Variables)
+
+1. **test** — pytest on every merge request and push to main
+2. **build** — builds and pushes Docker image to GitLab Container Registry
+3. **deploy** — manual deployment via SSH
 
 ---
 
 ## Tech Stack
 
-| Layer | Technology |
-|-------|-----------|
-| Backend | Python 3.11, FastAPI |
-| Database | SQLite + SQLAlchemy 2.0 |
-| Validation | Pydantic v2 |
-| Templates | Jinja2 |
-| Styling | Vanilla CSS (TU Wien branded) |
-| Container | Docker + docker-compose |
-| CI/CD | GitLab CI |
+| Layer      | Technology              |
+| ---------- | ----------------------- |
+| Backend    | Python 3.11, FastAPI    |
+| Database   | SQLite + SQLAlchemy 2.0 |
+| Validation | Pydantic v2             |
+| Templates  | Jinja2                  |
+| Styling    | Vanilla CSS             |
+| Container  | Docker + docker-compose |
+| CI/CD      | GitLab CI               |

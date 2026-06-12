@@ -10,19 +10,29 @@ router = APIRouter(prefix="/api/recommend", tags=["recommender"])
 
 @router.post("/", response_model=RoadmapResponse)
 def recommend(req: RecommendRequest, db: Session = Depends(get_db)):
-    # Validate programme
     program = db.query(models.Program).filter(models.Program.id == req.program_id).first()
+
     if not program:
         raise HTTPException(status_code=404, detail="Programme not found")
+
     if not program.available:
         raise HTTPException(status_code=400, detail="Programme not yet available")
 
-    # Validate season
     if req.start_season not in ("W", "S"):
         raise HTTPException(status_code=422, detail="start_season must be 'W' or 'S'")
 
-    # Build roadmap
-    semesters = build_roadmap(db, program, req.start_season, req.interest_keys)
+    extra_interests = list(req.interest_keys)
+
+    if req.bachelor_background:
+        extra_interests.extend(
+            [
+                topic.strip().lower().replace(" ", "_")
+                for topic in req.bachelor_background.split(",")
+                if topic.strip()
+            ]
+        )
+
+    semesters = build_roadmap(db, program, req.start_season, extra_interests, req.mode)
     grand_total = sum(s.total_ects for s in semesters)
 
     return RoadmapResponse(
